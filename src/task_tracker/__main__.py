@@ -103,6 +103,42 @@ def delete(task_id: int = typer.Argument(..., help="Task ID to delete")):
 
 
 @app.command()
+def edit(task_id: int = typer.Argument(..., help="Task ID to edit"),
+         content: str = typer.Argument(..., help="New task content")):
+    try:
+        task = service.update_task(task_id, content)
+        formatter.print_success(f"Task {task_id} updated successfully")
+    except TaskNotFoundException:
+        formatter.print_error(f"Task {task_id} not found")
+        raise typer.Exit(code=1)
+    except EmptyTaskContentError:
+        formatter.print_error("Task content cannot be empty")
+        raise typer.Exit(code=1)
+    except DatabaseConnectionError as e:
+        formatter.print_error(str(e))
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def search(keyword: str = typer.Argument(..., help="Keyword to search for")):
+    try:
+        tasks = service.search_tasks(keyword)
+        if not tasks:
+            formatter.print_info(f"No tasks found matching '{keyword}'")
+            return
+        console.print(f"\n[rgb(56,102,65)]Search Results for '{keyword}'[/rgb(56,102,65)]")
+        console.print("[rgb(167,201,87)]" + "─" * 40 + "[/rgb(167,201,87)]")
+        for task in tasks:
+            status_icon = "✓" if task.is_completed() else "·"
+            status_color = "rgb(106,153,78)" if task.is_completed() else "rgb(188,71,73)"
+            console.print(f"[{status_color}]{status_icon}[/{status_color}] [{status_color}]{task.id:2d}[/{status_color}] {task.content} [dim rgb(242,232,207)]{task.created_date.isoformat()}[/dim rgb(242,232,207)]")
+        console.print()
+    except DatabaseConnectionError as e:
+        formatter.print_error(str(e))
+        raise typer.Exit(code=1)
+
+
+@app.command()
 def version():
     from task_tracker import __version__
     formatter.print_info(f"Task Tracker v{__version__}")

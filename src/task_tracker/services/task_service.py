@@ -44,6 +44,15 @@ class TaskService:
     def delete_task(self, task_id: int) -> None:
         self.repository.delete_task(task_id)
 
+    def update_task(self, task_id: int, new_content: str) -> Task:
+        if not new_content or not new_content.strip():
+            raise EmptyTaskContentError()
+        self.repository.update_task_content(task_id, new_content.strip())
+        return self.repository.get_task_by_id(task_id)
+
+    def search_tasks(self, keyword: str) -> List[Task]:
+        return self.repository.search_tasks(keyword)
+
     @staticmethod
     def _get_previous_day(current_date: date) -> date:
         return current_date - timedelta(days=1)
