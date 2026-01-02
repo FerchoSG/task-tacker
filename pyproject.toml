@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "task-tracker"
-version = "1.0.0"
+version = "0.1.0"
 description = "A CLI application for managing daily tasks and generating standup reports"
 authors = [
     {name = "Task Tracker Team", email = "team@tasktracker.dev"}
