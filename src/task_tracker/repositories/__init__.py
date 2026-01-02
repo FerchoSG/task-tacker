@@ -29,7 +29,7 @@ class TaskRepository:
         return Task(
             id=task_model.id,
             content=task_model.content,
-            status=TaskStatus(task_model.status),
+            status=TaskStatus(task_model.status.upper()),
             created_date=task_model.created_date,
             completed_date=task_model.completed_date
         )

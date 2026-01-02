@@ -2,6 +2,9 @@ from datetime import date
 from typing import List
 
 from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
 
 from ..config import settings
 from ..models import StandupReport, Task
@@ -12,75 +15,143 @@ class ReportFormatter:
     def __init__(self, console: Console = None):
         self.console = console or Console()
         self.width = settings.REPORT_WIDTH
+        
+        self.colors = {
+            'primary': '#00d4ff',
+            'success': '#00ff9f', 
+            'error': '#ff006e',
+            'warning': '#ffbe0b',
+            'muted': '#6c757d',
+            'text': '#f8f9fa',
+            'border': '#495057'
+        }
 
     def print_success(self, message: str) -> None:
-        self.console.print(f"[rgb(106,153,78)]✓[/rgb(106,153,78)] {message}")
+        text = Text()
+        text.append("✓ ", style=f"bold {self.colors['success']}")
+        text.append(message, style=self.colors['text'])
+        self.console.print(text)
 
     def print_error(self, message: str) -> None:
-        self.console.print(f"[rgb(188,71,73)]✗[/rgb(188,71,73)] {message}")
+        text = Text()
+        text.append("✗ ", style=f"bold {self.colors['error']}")
+        text.append(message, style=self.colors['error'])
+        self.console.print(text)
     
     def print_info(self, message: str) -> None:
-        self.console.print(f"[dim rgb(242,232,207)]→[/dim rgb(242,232,207)] {message}")
+        text = Text()
+        text.append("ⓘ ", style=self.colors['primary'])
+        text.append(message, style=self.colors['muted'])
+        self.console.print(text)
 
     def print_standup_report(self, report: StandupReport) -> None:
-        self._print_header(report.report_date)
-        self._print_yesterday_section(report.yesterday_date, report.completed_tasks)
-        self._print_today_section(report.report_date, report.pending_tasks)
-        self._print_footer()
+        self.console.print()
+        title = Text()
+        title.append("📊 Daily Standup ", style=f"bold {self.colors['primary']}")
+        title.append(f"• {report.report_date.strftime('%b %d, %Y')}", style=self.colors['muted'])
+        
+        panel = Panel(
+            self._build_standup_content(report),
+            title=title,
+            border_style=self.colors['border'],
+            padding=(1, 2)
+        )
+        self.console.print(panel)
+        self.console.print()
+
+    def _build_standup_content(self, report: StandupReport) -> Text:
+        content = Text()
+        today = date.today()
+        days_diff = (today - report.yesterday_date).days
+        
+        if days_diff == 1:
+            date_str = report.yesterday_date.strftime('%b %d')
+        else:
+            date_str = f"{report.yesterday_date.strftime('%b %d')} ({days_diff}d ago)"
+        
+        content.append(f"Yesterday ", style=f"bold {self.colors['success']}")
+        content.append(f"{date_str}\n", style=self.colors['muted'])
+        
+        if report.completed_tasks:
+            for task in report.completed_tasks:
+                content.append(f"  ✓ {task.content}\n", style=self.colors['text'])
+        else:
+            content.append("  No tasks completed\n", style=f"italic {self.colors['muted']}")
+        
+        content.append("\n")
+        content.append(f"Today\n", style=f"bold {self.colors['primary']}")
+        
+        if report.pending_tasks:
+            for task in report.pending_tasks:
+                if task.is_backlog(today):
+                    content.append(f"  ! {task.content} ", style=self.colors['error'])
+                    content.append("overdue\n", style=f"italic {self.colors['error']}")
+                else:
+                    content.append(f"  • {task.content}\n", style=self.colors['text'])
+        else:
+            content.append("  No pending tasks", style=f"italic {self.colors['muted']}")
+        
+        return content
 
     def print_pending_tasks_list(self, tasks: List[Task]) -> None:
         if not tasks:
-            self.console.print("\n[dim rgb(242,232,207)]No pending tasks[/dim rgb(242,232,207)]\n")
+            self.console.print()
+            text = Text("No pending tasks", style=f"italic {self.colors['muted']}")
+            self.console.print(Panel(text, border_style=self.colors['border']))
+            self.console.print()
             return
-        self.console.print("\n[rgb(56,102,65)]Pending Tasks[/rgb(56,102,65)]")
-        self.console.print("[rgb(167,201,87)]" + "─" * 40 + "[/rgb(167,201,87)]")
+        
+        table = Table(
+            show_header=True,
+            header_style=f"bold {self.colors['primary']}",
+            border_style=self.colors['border'],
+            title="📋 Pending Tasks",
+            title_style=f"bold {self.colors['primary']}"
+        )
+        
+        table.add_column("ID", justify="right", style=self.colors['warning'], width=4)
+        table.add_column("Task", style=self.colors['text'])
+        table.add_column("Created", justify="right", style=self.colors['muted'], width=12)
+        
         for task in tasks:
-            self.console.print(f"[rgb(188,71,73)]{task.id:2d}[/rgb(188,71,73)] {task.content} [dim rgb(242,232,207)]{task.created_date.isoformat()}[/dim rgb(242,232,207)]")
+            table.add_row(
+                str(task.id),
+                task.content,
+                task.created_date.strftime('%b %d, %Y')
+            )
+        
+        self.console.print()
+        self.console.print(table)
         self.console.print()
 
     def print_completed_tasks_list(self, tasks: List[Task]) -> None:
         if not tasks:
-            self.console.print("\n[dim rgb(242,232,207)]No completed tasks[/dim rgb(242,232,207)]\n")
+            self.console.print()
+            text = Text("No completed tasks", style=f"italic {self.colors['muted']}")
+            self.console.print(Panel(text, border_style=self.colors['border']))
+            self.console.print()
             return
-        self.console.print("\n[rgb(56,102,65)]Completed Tasks[/rgb(56,102,65)]")
-        self.console.print("[rgb(167,201,87)]" + "─" * 40 + "[/rgb(167,201,87)]")
+        
+        table = Table(
+            show_header=True,
+            header_style=f"bold {self.colors['success']}",
+            border_style=self.colors['border'],
+            title="✓ Completed Tasks",
+            title_style=f"bold {self.colors['success']}"
+        )
+        
+        table.add_column("ID", justify="right", style=self.colors['success'], width=4)
+        table.add_column("Task", style=self.colors['text'])
+        table.add_column("Completed", justify="right", style=self.colors['muted'], width=12)
+        
         for task in tasks:
-            completed_date = task.completed_date.isoformat() if task.completed_date else "N/A"
-            self.console.print(f"[rgb(106,153,78)]{task.id:2d}[/rgb(106,153,78)] {task.content} [dim rgb(242,232,207)]{completed_date}[/dim rgb(242,232,207)]")
+            completed_date = task.completed_date.strftime('%b %d, %Y') if task.completed_date else "N/A"
+            table.add_row(
+                str(task.id),
+                task.content,
+                completed_date
+            )
+        
         self.console.print()
-
-    def _print_header(self, report_date: date) -> None:
-        self.console.print(f"\n[bold rgb(56,102,65)]Daily Standup[/bold rgb(56,102,65)] [dim rgb(242,232,207)]{report_date.strftime(settings.DISPLAY_DATE_FORMAT)}[/dim rgb(242,232,207)]")
-        self.console.print("[rgb(167,201,87)]" + "─" * 40 + "[/rgb(167,201,87)]\n")
-
-    def _print_yesterday_section(self, yesterday: date, tasks: List[Task]) -> None:
-        today = date.today()
-        days_diff = (today - yesterday).days
-        if days_diff == 1:
-            date_label = f"[dim rgb(242,232,207)]{yesterday.isoformat()}[/dim rgb(242,232,207)]"
-        elif days_diff > 1:
-            date_label = f"[dim rgb(242,232,207)]{yesterday.isoformat()} ({days_diff} days ago)[/dim rgb(242,232,207)]"
-        else:
-            date_label = f"[dim rgb(242,232,207)]{yesterday.isoformat()}[/dim rgb(242,232,207)]"
-        self.console.print(f"[rgb(56,102,65)]Last Working Day[/rgb(56,102,65)] {date_label}")
-        if tasks:
-            for task in tasks:
-                self.console.print(f"  [rgb(106,153,78)]✓[/rgb(106,153,78)] {task.content}")
-        else:
-            self.console.print("  [dim rgb(242,232,207)]No tasks completed[/dim rgb(242,232,207)]")
+        self.console.print(table)
         self.console.print()
-
-    def _print_today_section(self, today: date, tasks: List[Task]) -> None:
-        self.console.print("[rgb(56,102,65)]Today[/rgb(56,102,65)]")
-        if tasks:
-            for task in tasks:
-                if task.is_backlog(today):
-                    self.console.print(f"  [rgb(188,71,73)]![/rgb(188,71,73)] {task.content} [dim rgb(188,71,73)]overdue[/dim rgb(188,71,73)]")
-                else:
-                    self.console.print(f"  [rgb(167,201,87)]·[/rgb(167,201,87)] {task.content}")
-        else:
-            self.console.print("  [dim rgb(242,232,207)]No pending tasks[/dim rgb(242,232,207)]")
-        self.console.print()
-
-    def _print_footer(self) -> None:
-        self.console.print("[rgb(167,201,87)]" + "─" * 40 + "[/rgb(167,201,87)]")

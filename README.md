@@ -1,44 +1,62 @@
-# 📋 Daily Standup Task Manager 🎮
+# 📋 Daily Standup Task Manager
 
-> A production-ready CLI application for managing daily tasks and generating standup reports with a retro terminal aesthetic.
+> A production-ready CLI application for managing daily tasks and generating standup reports with modern terminal styling.
 
-![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)
+![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.9+-green.svg)
 ![License](https://img.shields.io/badge/license-MIT-orange.svg)
 
 ## ✨ Features
 
-- 🎯 **Task Management** - Add, complete, delete, and list tasks
-- 📊 **Daily Standup Reports** - Generate beautiful standup reports
+- 🎯 **Task Management** - Add, complete, delete, edit, and search tasks
+- 📊 **Daily Standup Reports** - Generate beautiful standup reports with last working day logic
 - ⚡ **Backlog Tracking** - Automatic identification of overdue tasks
-- 🎨 **Retro UI** - Beautiful ASCII art terminal interface
-- 🏗️ **Clean Architecture** - Scalable and maintainable codebase
+- 🎨 **Modern UI** - Beautiful Rich library styling with tables and panels
+- 🔍 **Search** - Find tasks by keyword across all tasks
+- ✏️ **Edit** - Update task content without deleting
+- 🏗️ **Clean Architecture** - Scalable and maintainable codebase with SQLAlchemy ORM
 - 🧪 **Fully Tested** - Comprehensive test suite included
 - 🔒 **Type Safe** - Full type hints with mypy support
+- 🌍 **Global Installation** - Use `tt` command from anywhere
 
-## 📸 Screenshots
+## 📸 Example Output
 
+### Task List
 ```
-+----------------------------------------------------------+
-|          * * * DAILY STANDUP TASK MANAGER * * *          |
-|                  >> January 01, 2026 <<                  |
-+----------------------------------------------------------+
+                     📋 Pending Tasks                     
+┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┓
+┃   ID ┃ Task                           ┃      Created ┃
+┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━┩
+│    3 │ Write documentation            │ Jan 02, 2026 │
+│    5 │ Review pull requests           │ Jan 01, 2026 │
+└──────┴────────────────────────────────┴──────────────┘
+```
 
-+- [YESTERDAY'S ACHIEVEMENTS] ---------------------------+
-|  Status: DONE | Date: 2025-12-31                        |
-+----------------------------------------------------------+
+### Standup Report
+```
+╭──────────── 📊 Daily Standup • Jan 02, 2026 ────────────╮
+│                                                          │
+│  Yesterday Jan 01 (1d ago)                               │
+│    ✓ Implement authentication                            │
+│    ✓ Fix critical bug                                    │
+│                                                          │
+│  Today                                                   │
+│    • Write documentation                                 │
+│    • Review pull requests                                │
+│    ! Deploy to production overdue                        │
+│                                                          │
+╰──────────────────────────────────────────────────────────╯
+```
 
-    #ID  TASK DESCRIPTION
-      1  Implemented authentication
-      2  Fixed critical bugs
-
-+- [TODAY'S PLAN] ----------------------------------------+
-|  Status: PENDING | Includes BACKLOG items              |
-+----------------------------------------------------------+
-
-    #ID  TASK DESCRIPTION                         DATE
-      3  !!! Review pull requests [BACKLOG]    2025-12-30
-      4  >>> Write documentation                2026-01-01
+### Search Results
+```
+                  🔍 Search: 'auth'                  
+┏━━━━┳━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━━━━━┓
+┃    ┃   ID ┃ Task             ┃  Status ┃         Date ┃
+┡━━━━╇━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━━━━┩
+│ ✓  │    1 │ Implement auth   │   Done  │ Jan 02, 2026 │
+│ •  │    3 │ Add auth feature │ Pending │ Jan 02, 2026 │
+└────┴──────┴──────────────────┴─────────┴──────────────┘
 ```
 
 ## 🏗️ Architecture
@@ -79,101 +97,222 @@ task_tracker/
 ### Prerequisites
 
 - Python 3.9 or higher
-- pip
+- [uv](https://docs.astral.sh/uv/) package manager (recommended) or pip
 
-### Installation
+## � Installation
+
+### Global Installation (Recommended)
 
 ```bash
-# Clone or download the repository
+# Install globally using uv
 cd task_tracker
+uv tool install .
 
-# Create virtual environment (recommended)
-python -m venv .venv
-
-# Activate virtual environment
-# Windows:
-.\.venv\Scripts\activate
-# Linux/Mac:
-source .venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Set PYTHONPATH (required for running as module)
-# Windows PowerShell:
-$env:PYTHONPATH = "$PWD\src"
-# Linux/Mac (bash/zsh):
-export PYTHONPATH="$PWD/src"
+# Now use 'tt' from anywhere
+tt add "My first task"
 ```
 
-### Alternative: Install as Package
+### Development Installation
 
 ```bash
-# Install in editable mode
-pip install -e .
+# Clone the repository
+cd task_tracker
 
-# Now you can use the command directly
-task-tracker standup
+# Sync dependencies
+uv sync
+
+# Use from virtual environment
+.venv/bin/tt list
 ```
 
 ## 📖 Usage
 
-### Basic Commands
+All commands are available via `tt` (short alias) or `task-tracker` (full name).
+
+### 📝 Add Tasks
+
+Add a new task to your list:
 
 ```bash
-# Add a new task
-python -m task_tracker add "Implement authentication feature"
-# Output: [Success] Task added with ID: 1
-
-# Mark a task as done
-python -m task_tracker done 1
-# Output: [Success] Task 1 marked as completed
-
-# Generate standup report (THE MAIN FEATURE)
-python -m task_tracker standup
-# Shows: Yesterday's completed tasks + Today's pending tasks
-
-# List all pending tasks
-python -m task_tracker list
-# Shows: All pending tasks with backlog highlighted
-
-# Delete a task
-python -m task_tracker delete 5
-# Output: [Success] Task 5 deleted successfully
-
-# Show version
-python -m task_tracker version
-# Output: [Info] Task Tracker v2.0.0
+tt add "Implement authentication feature"
+tt add "Review pull requests"
+tt add "Write documentation"
 ```
 
-### If Installed as Package
+**Output:**
+```
+✓ Task added: Implement authentication feature
+```
+
+### ✅ Complete Tasks
+
+Mark a task as done by its ID:
 
 ```bash
-task-tracker add "Review pull requests"
-task-tracker done 1
-task-tracker standup
-task-tracker list
-task-tracker delete 5
-task-tracker version
+tt done 1
+tt done 5
 ```
 
-### Daily Workflow Example
+**Output:**
+```
+✓ Task 1 marked as completed
+```
+
+### 📋 List Pending Tasks
+
+View all pending tasks in a beautiful table:
+
+```bash
+tt list
+```
+
+**Output:**
+```
+                     📋 Pending Tasks                     
+┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┓
+┃   ID ┃ Task                           ┃      Created ┃
+┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━┩
+│    3 │ Write documentation            │ Jan 02, 2026 │
+│    5 │ Review pull requests           │ Jan 01, 2026 │
+└──────┴────────────────────────────────┴──────────────┘
+```
+
+### ✓ View Completed Tasks
+
+View all completed tasks with their completion dates:
+
+```bash
+tt completed
+```
+
+**Output:**
+```
+              ✓ Completed Tasks              
+┏━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┓
+┃   ID ┃ Task                   ┃    Completed ┃
+┡━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━┩
+│    1 │ Implement auth         │ Jan 02, 2026 │
+│    2 │ Fix critical bug       │ Jan 01, 2026 │
+└──────┴────────────────────────┴──────────────┘
+```
+
+### 🔍 Search Tasks
+
+Search for tasks by keyword (searches both pending and completed):
+
+```bash
+tt search auth
+tt search "pull request"
+```
+
+**Output:**
+```
+                      🔍 Search: 'auth'                      
+┏━━━━┳━━━━━━┳━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━┓
+┃    ┃   ID ┃ Task               ┃   Status   ┃         Date ┃
+┡━━━━╇━━━━━━╇━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━┩
+│ ✓  │    1 │ Implement auth     │    Done    │ Jan 02, 2026 │
+│ •  │    3 │ Add authentication │  Pending   │ Jan 02, 2026 │
+└────┴──────┴────────────────────┴────────────┴──────────────┘
+```
+
+### ✏️ Edit Tasks
+
+Update the content of an existing task:
+
+```bash
+tt edit 3 "Implement OAuth2 authentication"
+```
+
+**Output:**
+```
+✓ Task 3 updated successfully
+```
+
+### 🗑️ Delete Tasks
+
+Remove a task by its ID:
+
+```bash
+tt delete 5
+```
+
+**Output:**
+```
+✓ Task 5 deleted successfully
+```
+
+### 📊 Daily Standup Report
+
+Generate a beautiful standup report showing yesterday's completed tasks and today's plan:
+
+```bash
+tt standup
+```
+
+**Output:**
+```
+╭──────────────────────── 📊 Daily Standup • Jan 02, 2026 ────────────────────────╮
+│                                                                                  │
+│  Yesterday Jan 01 (1d ago)                                                       │
+│    ✓ Implement authentication                                                    │
+│    ✓ Fix critical bug                                                            │
+│                                                                                  │
+│  Today                                                                           │
+│    • Write documentation                                                         │
+│    • Review pull requests                                                        │
+│    ! Deploy to production overdue                                                │
+│                                                                                  │
+╰──────────────────────────────────────────────────────────────────────────────────╯
+```
+
+**Features:**
+- Shows last working day (handles weekends and holidays)
+- Highlights overdue tasks with `!` icon
+- Displays "X days ago" for weekends/holidays
+
+### ℹ️ Version Info
+
+Check the current version:
+
+```bash
+tt version
+```
+
+**Output:**
+```
+ⓘ Task Tracker v0.1.0
+```
+
+## 🎯 Daily Workflow Example
 
 ```bash
 # Monday morning - Add your tasks
-python -m task_tracker add "Review PRs from team"
-python -m task_tracker add "Implement OAuth login"
-python -m task_tracker add "Write unit tests"
+tt add "Review PRs from team"
+tt add "Implement OAuth login"
+tt add "Write unit tests"
 
 # During the day - Complete tasks
-python -m task_tracker done 1
-python -m task_tracker done 3
+tt done 1
+tt done 3
+
+# Need to update a task?
+tt edit 2 "Implement OAuth2 login with JWT"
+
+# Search for specific tasks
+tt search OAuth
 
 # Tuesday morning - Generate standup
-python -m task_tracker standup
+tt standup
 # Shows:
 # ✅ Yesterday: Task 1 and 3 (completed)
-# 📋 Today: Task 2 (pending - highlighted as backlog)
+# 📋 Today: Task 2 (pending - may show as overdue if old)
+
+# View all completed work
+tt completed
+
+# Clean up old tasks
+tt delete 5
 ```
 
 ## 🎯 Key Features Explained

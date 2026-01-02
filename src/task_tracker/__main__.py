@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 app = typer.Typer(
     name="task_tracker",
-    help="Daily Standup Task Manager - Retro Edition 🎮",
+    help="Daily Standup Task Manager",
     add_completion=False
 )
 
@@ -122,16 +122,45 @@ def edit(task_id: int = typer.Argument(..., help="Task ID to edit"),
 @app.command()
 def search(keyword: str = typer.Argument(..., help="Keyword to search for")):
     try:
+        if not keyword or not keyword.strip():
+            formatter.print_error("Search keyword cannot be empty")
+            raise typer.Exit(code=1)
+        
         tasks = service.search_tasks(keyword)
         if not tasks:
             formatter.print_info(f"No tasks found matching '{keyword}'")
             return
-        console.print(f"\n[rgb(56,102,65)]Search Results for '{keyword}'[/rgb(56,102,65)]")
-        console.print("[rgb(167,201,87)]" + "─" * 40 + "[/rgb(167,201,87)]")
+        
+        from rich.table import Table
+        table = Table(
+            show_header=True,
+            header_style="bold #00d4ff",
+            border_style="#495057",
+            title=f"🔍 Search: '{keyword}'",
+            title_style="bold #00d4ff"
+        )
+        
+        table.add_column("", justify="center", width=2)
+        table.add_column("ID", justify="right", width=4)
+        table.add_column("Task", style="#f8f9fa")
+        table.add_column("Status", justify="center", width=10)
+        table.add_column("Date", justify="right", style="#6c757d", width=12)
+        
         for task in tasks:
-            status_icon = "✓" if task.is_completed() else "·"
-            status_color = "rgb(106,153,78)" if task.is_completed() else "rgb(188,71,73)"
-            console.print(f"[{status_color}]{status_icon}[/{status_color}] [{status_color}]{task.id:2d}[/{status_color}] {task.content} [dim rgb(242,232,207)]{task.created_date.isoformat()}[/dim rgb(242,232,207)]")
+            status_icon = "✓" if task.is_completed() else "•"
+            icon_color = "#00ff9f" if task.is_completed() else "#00d4ff"
+            status = "[#00ff9f]Done[/#00ff9f]" if task.is_completed() else "[#00d4ff]Pending[/#00d4ff]"
+            
+            table.add_row(
+                f"[{icon_color}]{status_icon}[/{icon_color}]",
+                f"[{icon_color}]{task.id}[/{icon_color}]",
+                task.content,
+                status,
+                task.created_date.strftime('%b %d, %Y')
+            )
+        
+        console.print()
+        console.print(table)
         console.print()
     except DatabaseConnectionError as e:
         formatter.print_error(str(e))
