@@ -1,5 +1,5 @@
 from datetime import date, timedelta
-from typing import List
+from typing import List, Optional
 
 from ..exceptions import EmptyTaskContentError
 from ..models import StandupReport, Task
@@ -11,13 +11,15 @@ class TaskService:
     def __init__(self, repository: TaskRepository):
         self.repository = repository
 
-    def add_task(self, content: str) -> int:
+    def add_task(self, content: str, created_date: Optional[date] = None) -> int:
         if not content or not content.strip():
             raise EmptyTaskContentError()
-        return self.repository.add_task(content.strip(), date.today())
+        task_date = created_date if created_date else date.today()
+        return self.repository.add_task(content.strip(), task_date)
 
-    def complete_task(self, task_id: int) -> Task:
-        self.repository.mark_task_done(task_id, date.today())
+    def complete_task(self, task_id: int, completed_date: Optional[date] = None) -> Task:
+        completion_date = completed_date if completed_date else date.today()
+        self.repository.mark_task_done(task_id, completion_date)
         return self.repository.get_task_by_id(task_id)
 
     def generate_standup_report(self) -> StandupReport:

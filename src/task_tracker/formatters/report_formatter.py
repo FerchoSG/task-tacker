@@ -1,5 +1,6 @@
 from datetime import date
-from typing import List
+from typing import List, Dict
+import os
 
 from rich.console import Console
 from rich.panel import Panel
@@ -12,19 +13,51 @@ from ..models import StandupReport, Task
 
 class ReportFormatter:
 
+    DARK_THEME = {
+        'primary': '#00d4ff',
+        'success': '#00ff9f', 
+        'error': '#ff006e',
+        'warning': '#ffbe0b',
+        'muted': '#6c757d',
+        'text': '#f8f9fa',
+        'border': '#495057'
+    }
+    
+    LIGHT_THEME = {
+        'primary': '#0066cc',
+        'success': '#28a745',
+        'error': '#dc3545',
+        'warning': '#fd7e14',
+        'muted': '#6c757d',
+        'text': '#212529',
+        'border': '#dee2e6'
+    }
+
     def __init__(self, console: Console = None):
         self.console = console or Console()
         self.width = settings.REPORT_WIDTH
+        self.colors = self._get_theme_colors()
+    
+    def _get_theme_colors(self) -> Dict[str, str]:
+        theme = settings.load_theme()
         
-        self.colors = {
-            'primary': '#00d4ff',
-            'success': '#00ff9f', 
-            'error': '#ff006e',
-            'warning': '#ffbe0b',
-            'muted': '#6c757d',
-            'text': '#f8f9fa',
-            'border': '#495057'
-        }
+        if theme == 'auto':
+            # Detectar tema del terminal
+            term_program = os.getenv('TERM_PROGRAM', '').lower()
+            colorfgbg = os.getenv('COLORFGBG', '')
+            
+            # Heurística para detectar fondo claro
+            if 'light' in colorfgbg or colorfgbg.endswith('15'):
+                return self.LIGHT_THEME
+            elif term_program == 'apple_terminal':
+                # Terminal de macOS típicamente usa fondo blanco por defecto
+                return self.LIGHT_THEME
+            else:
+                return self.DARK_THEME
+        elif theme == 'light':
+            return self.LIGHT_THEME
+        else:
+            return self.DARK_THEME
 
     def print_success(self, message: str) -> None:
         text = Text()

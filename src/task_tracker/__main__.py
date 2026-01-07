@@ -1,5 +1,6 @@
 import logging
 import sys
+from datetime import date, timedelta
 
 import typer
 from rich.console import Console
@@ -34,10 +35,16 @@ formatter = ReportFormatter(console)
 
 
 @app.command()
-def add(content: str = typer.Argument(..., help="Task description")):
+def add(
+    content: str = typer.Argument(..., help="Task description"),
+    yesterday: bool = typer.Option(False, "--yesterday", "-y", help="Add task for yesterday")
+):
+    """Add a new task. Use --yesterday to add a task from the previous day."""
     try:
-        task_id = service.add_task(content)
-        formatter.print_success(f"Task added with ID: {task_id}")
+        task_date = date.today() - timedelta(days=1) if yesterday else None
+        task_id = service.add_task(content, task_date)
+        date_info = " (yesterday)" if yesterday else ""
+        formatter.print_success(f"Task added with ID: {task_id}{date_info}")
     except EmptyTaskContentError:
         formatter.print_error("Task content cannot be empty")
         raise typer.Exit(code=1)
@@ -47,10 +54,16 @@ def add(content: str = typer.Argument(..., help="Task description")):
 
 
 @app.command()
-def done(task_id: int = typer.Argument(..., help="Task ID to mark as completed")):
+def done(
+    task_id: int = typer.Argument(..., help="Task ID to mark as completed"),
+    yesterday: bool = typer.Option(False, "--yesterday", "-y", help="Mark as completed yesterday")
+):
+    """Mark a task as completed. Use --yesterday to mark it as completed on the previous day."""
     try:
-        service.complete_task(task_id)
-        formatter.print_success(f"Task {task_id} marked as completed")
+        completion_date = date.today() - timedelta(days=1) if yesterday else None
+        service.complete_task(task_id, completion_date)
+        date_info = " (yesterday)" if yesterday else ""
+        formatter.print_success(f"Task {task_id} marked as completed{date_info}")
     except TaskNotFoundException:
         formatter.print_error(f"Task {task_id} not found")
         raise typer.Exit(code=1)
@@ -134,22 +147,22 @@ def search(keyword: str = typer.Argument(..., help="Keyword to search for")):
         from rich.table import Table
         table = Table(
             show_header=True,
-            header_style="bold #00d4ff",
-            border_style="#495057",
+            header_style=f"bold {formatter.colors['primary']}",
+            border_style=formatter.colors['border'],
             title=f"🔍 Search: '{keyword}'",
-            title_style="bold #00d4ff"
+            title_style=f"bold {formatter.colors['primary']}"
         )
         
         table.add_column("", justify="center", width=2)
         table.add_column("ID", justify="right", width=4)
-        table.add_column("Task", style="#f8f9fa")
+        table.add_column("Task", style=formatter.colors['text'])
         table.add_column("Status", justify="center", width=10)
-        table.add_column("Date", justify="right", style="#6c757d", width=12)
+        table.add_column("Date", justify="right", style=formatter.colors['muted'], width=12)
         
         for task in tasks:
             status_icon = "✓" if task.is_completed() else "•"
-            icon_color = "#00ff9f" if task.is_completed() else "#00d4ff"
-            status = "[#00ff9f]Done[/#00ff9f]" if task.is_completed() else "[#00d4ff]Pending[/#00d4ff]"
+            icon_color = formatter.colors['success'] if task.is_completed() else formatter.colors['primary']
+            status = f"[{formatter.colors['success']}]Done[/{formatter.colors['success']}]" if task.is_completed() else f"[{formatter.colors['primary']}]Pending[/{formatter.colors['primary']}]"
             
             table.add_row(
                 f"[{icon_color}]{status_icon}[/{icon_color}]",
@@ -171,6 +184,31 @@ def search(keyword: str = typer.Argument(..., help="Keyword to search for")):
 def version():
     from task_tracker import __version__
     formatter.print_info(f"Task Tracker v{__version__}")
+
+
+@app.command()
+def theme(mode: str = typer.Argument(..., help="Theme mode: 'dark', 'light', or 'auto'")):
+    """Set the color theme for the terminal output."""
+    from task_tracker.config import settings
+    try:
+        if mode not in ['dark', 'light', 'auto']:
+            formatter.print_error("Theme must be 'dark', 'light', or 'auto'")
+            raise typer.Exit(code=1)
+        
+        settings.save_theme(mode)
+        
+        # Actualizar el formatter con los nuevos colores
+        formatter.colors = formatter._get_theme_colors()
+        
+        formatter.print_success(f"Theme set to '{mode}'")
+        
+        if mode == 'auto':
+            current_theme = 'light' if formatter.colors == formatter.LIGHT_THEME else 'dark'
+            formatter.print_info(f"Auto-detected theme: {current_theme}")
+            
+    except ValueError as e:
+        formatter.print_error(str(e))
+        raise typer.Exit(code=1)
 
 
 def main():

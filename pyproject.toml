@@ -40,7 +40,6 @@ dev = [
 ]
 
 [project.scripts]
-tt = "task_tracker.__main__:main"
 task-tracker = "task_tracker.__main__:main"
 
 [project.urls]
